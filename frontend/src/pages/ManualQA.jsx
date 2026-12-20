@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import axios from "axios";
+import api from "../api/client";
 import { auth } from "../firebase"; 
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -56,7 +56,7 @@ const ManualQA = () => {
     formData.append("word_limit", wordLimit);
 
     try {
-      const response = await axios.post("https://backend-service-278839010965.us-central1.run.app/askQuestion", formData);
+      const response = await api.post("/askQuestion", formData);
       setAnswer(response.data.answer);
     } catch (error) {
       console.error("Error fetching answer:", error);
