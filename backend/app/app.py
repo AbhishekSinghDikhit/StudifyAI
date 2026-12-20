@@ -14,6 +14,7 @@ import uvicorn
 import time
 import threading
 from app.utils.firebase_config import verify_token
+from app.utils.authentication import require_current_user
 from app.utils.user_profile import save_user_data
 from app.models.user import create_user, get_user_by_google_id
 from app.utils.database import initialize_db
@@ -108,6 +109,11 @@ app.include_router(auth.router, prefix="/auth", tags=["Auth"])
 app.include_router(questions.router, prefix="/questions", tags=["Questions"])
 
 
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {"status": "ok"}
+
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 # Utility to verify the current user
@@ -176,29 +182,11 @@ def fetch_user_from_db(google_id):
     return user
 
 @app.post("/saveUser")
-async def save_user(request: Request):
-    try:
-        body = await request.json()  # Parse JSON from the request body
-        id_token = body.get("id_token")
-        if not id_token:
-            return JSONResponse({"error": "Missing id_token"}, status_code=400)
-        
-        user = verify_token(id_token)  # Token validation
-        if not user:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-        
-        save_user_to_db(
-            google_id=user.get("sub"),
-            name=user.get("name"),
-            email=user.get("email"),
-            picture_url=user.get("picture")
-        )
-        return {"message": "User data saved successfully"}
-    except Exception as e:
-        logging.error(f"Error in saveUser: {e}")
-        return JSONResponse({"error": "Server error"}, status_code=500)
+async def save_user(user: dict = Depends(require_current_user)):
+    create_user(user["uid"], user.get("name"), user.get("email"), user.get("picture"))
+    return {"message": "User data saved successfully"}
 
-@app.post("/summarize-pdf")
+@app.post("/summarize-pdf", dependencies=[Depends(require_current_user)])
 async def summarize_pdf(pdfFile: UploadFile = File(...)):
     try:
         pdf_reader = PdfReader(pdfFile.file)
@@ -217,7 +205,7 @@ async def summarize_pdf(pdfFile: UploadFile = File(...)):
         print("Error:", e)
         return JSONResponse(content={"error": "Failed to summarize the PDF"}, status_code=500)
     
-@app.post("/askQuestion") 
+@app.post("/askQuestion", dependencies=[Depends(require_current_user)])
 async def ask_question(
     pdf_file: UploadFile = File(...),
     question: str = Form(...),
@@ -257,7 +245,7 @@ async def ask_question(
         logging.error(f"Error answering question: {e}")
         return JSONResponse(content={"error": "Error processing the question."}, status_code=500)
 
-@app.post("/analyze")
+@app.post("/analyze", dependencies=[Depends(require_current_user)])
 async def analyze(
     pdf_file: UploadFile = File(...),
     topic: str = Form(...),
