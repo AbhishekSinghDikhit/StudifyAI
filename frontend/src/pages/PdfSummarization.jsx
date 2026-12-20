@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import api from "../api/client";
 import { useDropzone } from "react-dropzone";
 import { auth } from "../firebase";
 import { useNavigate } from "react-router-dom";
@@ -44,16 +45,8 @@ const PdfSummarization = () => {
     setCopySuccess(false);
 
     try {
-      const response = await fetch("https://backend-service-278839010965.us-central1.run.app/summarize-pdf", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const response = await api.post("/summarize-pdf", formData);
+      const data = response.data;
 
       if (data.summary) {
         setSummary(data.summary);

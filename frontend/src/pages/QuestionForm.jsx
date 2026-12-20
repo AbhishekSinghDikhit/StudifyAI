@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../api/client";
 import { auth } from "../firebase"; // Import Firebase auth
 import { motion } from "framer-motion";
 
@@ -61,9 +61,7 @@ const QuestionForm = () => {
     formData.append("marks_per_question", marksPerQuestion);
 
     try {
-      const response = await axios.post("https://backend-service-278839010965.us-central1.run.app/analyze", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const response = await api.post("/analyze", formData);
 
       if (response.data.questions) {
         navigate("/question-display", { state: { questions: response.data.questions } });
